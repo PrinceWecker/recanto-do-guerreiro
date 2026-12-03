@@ -3,31 +3,6 @@ const VALOR_BASE_JANTINHA = 22;
 const VALOR_ESPETO_INCLUSO = 10;
 
 // Estrutura já com IDs pensando na futura tabela "produtos" do PostgreSQL
-const produtos = [
-    { id: 1, nome: "Contra", preco: 10, categoria: "espetos" },
-    { id: 2, nome: "Kafta", preco: 10, categoria: "espetos" },
-    { id: 3, nome: "Frango com Bacon", preco: 10, categoria: "espetos" },
-    { id: 4, nome: "Linguiça com Pimenta", preco: 10, categoria: "espetos" },
-    { id: 5, nome: "Linguiça sem Pimenta", preco: 10, categoria: "espetos" },
-    { id: 6, nome: "Coração", preco: 10, categoria: "espetos" },
-    { id: 7, nome: "Queijo Provolone", preco: 10, categoria: "espetos" },
-    { id: 8, nome: "Queijo Coalho", preco: 10, categoria: "espetos" },
-    { id: 9, nome: "Cupim", preco: 10, categoria: "espetos" },
-    { id: 10, nome: "Picanha", preco: 15, categoria: "espetos" },
-    { id: 11, nome: "Peixe", preco: 12, categoria: "espetos" },
-    { 
-        id: 12, 
-        nome: "Jantinha Completa", 
-        preco: 22, 
-        categoria: "jantinha",
-        descricao: "Arroz, tropeiro, vinagrete, mandioca + 1 espeto de R$ 10 incluso."
-    },
-    { id: 13, nome: "Batata", preco: 20, categoria: "acompanhamentos" },
-    { id: 14, nome: "Batata Especial", preco: 30, categoria: "acompanhamentos" },
-    { id: 15, nome: "Coca 2L", preco: 13, categoria: "bebidas" },
-    { id: 16, nome: "Coca 1.5L", preco: 11, categoria: "bebidas" },
-    { id: 17, nome: "Coca 600ml", preco: 8, categoria: "bebidas" }
-];
 
 let carrinho = [];
 let espetoSelecionadoJantinha = null;
