@@ -1,53 +1,69 @@
 <?php
 require_once 'dao/ProdutoDAO.php';
+
 $dao = new ProdutoDAO();
 $categorias = $dao->listarCategorias();
-$produtos = $dao->listar('', '', true); // Só traz os ativos
+$listaBanco = $dao->listar('', '', true);
+
+// Converte os registros do PostgreSQL para o formato exato esperado pelo script.js
+$produtosJS = array_map(function($item) {
+    return [
+        'id' => (int)$item['id'],
+        'categoria' => $item['categoria_slug'],
+        'nome' => $item['nome'],
+        'descricao' => $item['descricao'],
+        'preco' => (float)$item['preco'],
+        'imagem' => $item['imagem']
+    ];
+}, $listaBanco);
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Recanto do Guerreiro | Cardápio Digital</title>
-    <link rel="stylesheet" href="./src/style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="icon" type="image/png" href="./src/logo.png">
+    <title>Recanto do Guerreiro - Espetos e Jantinha</title>
+    <link rel="stylesheet" href="src/style.css">
 </head>
 <body>
 
-    <header class="hero">
-        <div class="container">
-            <div class="logo-wrapper">
-                <img src="./src/logo.png" alt="Recanto do Guerreiro" class="logo">
-            </div>
-            <h1>🔥 RECANTO DO GUERREIRO</h1>
-            <p class="subtitulo">Espetos na Brasa • Jantinha • Bebidas</p>
-            <span class="horario">🕒 Segunda a Sexta • 18h às 23h</span>
+    <header class="topo">
+        <div class="logo-container">
+            <img src="src/logo.png" alt="Recanto do Guerreiro" class="logo" onerror="this.style.display='none'">
         </div>
+        <h1>🔥 RECANTO DO GUERREIRO</h1>
+        <p class="subtitulo">Espetos na Brasa • Jantinha • Bebidas</p>
+        <div class="horario-badge">🕒 Segunda a Sexta • 18h às 23h</div>
     </header>
 
     <main class="container">
-        <nav class="filtros" id="filtros">
+        <!-- Filtros de Categoria vindos do PostgreSQL -->
+        <nav class="filtros">
             <button class="ativo" onclick="filtrar('todos', this)">Todos</button>
             <?php foreach ($categorias as $cat): ?>
-                <button onclick="filtrar('<?= $cat['slug'] ?>', this)"><?= $cat['nome'] ?></button>
+                <button onclick="filtrar('<?= htmlspecialchars($cat['slug']) ?>', this)">
+                    <?= htmlspecialchars($cat['nome']) ?>
+                </button>
             <?php endforeach; ?>
         </nav>
 
-        <section id="cardapio"></section>
+        <!-- Área onde o script.js renderiza os cartões dos produtos -->
+        <section id="cardapio" class="grid-cardapio"></section>
 
-        <section class="checkout" id="secao-pedido">
-            <div class="bloco-pedido">
+        <!-- Seção de Pedido e Entrega -->
+        <section class="checkout-section">
+            <div class="card-checkout">
                 <h2>🛒 Seu Pedido</h2>
-                <div id="itensCarrinho"><p class="vazio">Seu carrinho está vazio. Escolha itens acima!</p></div>
-                <div class="resumo-total">
+                <div id="itensCarrinho">
+                    <p class="vazio">Seu carrinho está vazio. Escolha itens acima!</p>
+                </div>
+                <div class="total-container">
                     <span>Total</span>
                     <strong id="total">R$ 0,00</strong>
                 </div>
             </div>
 
-            <div class="bloco-dados">
+            <div class="card-checkout">
                 <h2>📋 Dados para Entrega</h2>
                 <div class="grupo-radio">
                     <label><input type="radio" name="tipoEntrega" value="Entrega" checked onchange="alternarEntrega()"><span>Entrega</span></label>
@@ -66,11 +82,17 @@ $produtos = $dao->listar('', '', true); // Só traz os ativos
                 <button class="whatsapp" onclick="enviarWhatsApp()">Enviar Pedido no WhatsApp</button>
             </div>
         </section>
-
-        <footer style="text-align:center; margin-top:40px; font-size:0.85rem; color:#666;">
-            <a href="login.php" style="color:#888; text-decoration:none;">🔒 Área Administrativa</a>
-        </footer>
     </main>
+
+    <!-- Barra Flutuante Mobile -->
+    <div id="barraFlutuante" class="barra-flutuante" style="display: none;">
+        <span id="qtdFlutuante">0 itens</span>
+        <strong id="totalFlutuante">R$ 0,00</strong>
+    </div>
+
+    <footer style="text-align:center; margin-top:40px; font-size:0.85rem; color:#666;">
+        <a href="login.php" style="color:#888; text-decoration:none;">🔒 Área Administrativa</a>
+    </footer>
 
     <!-- Modal Jantinha -->
     <div class="modal-overlay" id="modalJantinha" style="display: none;">
@@ -86,29 +108,15 @@ $produtos = $dao->listar('', '', true); // Só traz os ativos
                     <span>Valor da Jantinha:</span>
                     <strong id="precoFinalJantinha">R$ 22,00</strong>
                 </div>
-                <button class="btn-confirmar-jantinha" onclick="confirmarJantinha()">Adicionar ao Pedido</button>
+                <button class="btn-confirmar" onclick="confirmarJantinha()">Adicionar ao Pedido</button>
             </div>
         </div>
     </div>
 
-    <a href="#secao-pedido" class="barra-flutuante" id="barraFlutuante" style="display: none;">
-        <span id="qtdFlutuante">0 itens</span>
-        <strong>Ver Pedido • <span id="totalFlutuante">R$ 0,00</span></strong>
-    </a>
-
-    <!-- Passa os produtos vindos do PostgreSQL direto para o JS -->
+    <!-- Passa os produtos do banco PostgreSQL para o JavaScript -->
     <script>
-        const produtos = <?= json_encode(array_map(function($p) {
-            return [
-                'id' => (int)$p['id'],
-                'nome' => $p['nome'],
-                'preco' => (float)$p['preco'],
-                'categoria' => $p['categoria_slug'],
-                'descricao' => $p['descricao'],
-                'imagem' => $p['imagem']
-            ];
-        }, $produtos), JSON_UNESCAPED_UNICODE); ?>;
+        const produtos = <?= json_encode($produtosJS, JSON_UNESCAPED_UNICODE); ?>;
     </script>
-    <script src="./src/script.js"></script>
+    <script src="src/script.js"></script>
 </body>
-</html>php -S localhost:8000
+</html>

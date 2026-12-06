@@ -39,7 +39,7 @@ function renderizar(produtosFiltrados = produtos) {
 
 /* Lógica do Modal da Jantinha */
 function abrirModalJantinha() {
-    const espetos = produtos.filter(p => p.categoria === "espetos");
+    const espetos = produtos.filter(p => p.categoria === "espetinhos");
     const containerOpcoes = document.getElementById("opcoesEspetosJantinha");
     containerOpcoes.innerHTML = "";
 
