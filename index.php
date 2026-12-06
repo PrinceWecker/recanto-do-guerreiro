@@ -107,8 +107,8 @@ $produtos = $dao->listar('', '', true); // Só traz os ativos
                 'descricao' => $p['descricao'],
                 'imagem' => $p['imagem']
             ];
-        }, $produtos), JSON_UNESCAPED_UNICODE); ?>;
+        }, $produtos), JSON_UNESCAPED_UNICODE | JSON_HEX_APOS) ?: '[]'; ?>;
     </script>
     <script src="./src/script.js"></script>
 </body>
-</html>php -S localhost:8000
+</html>
