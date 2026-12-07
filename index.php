@@ -1,114 +1,122 @@
 <?php
-require_once 'dao/ProdutoDAO.php';
+
+// Importa a classe ProdutoDAO, que isola todas as consultas SQL do banco
+require_once __DIR__ . '/dao/ProdutoDAO.php';
+
+// Instancia o DAO (automaticamente abre a conexão PDO com o PostgreSQL via conexao.php)
 $dao = new ProdutoDAO();
+
+// Busca todas as categorias cadastradas no banco para montar os botões de filtro
 $categorias = $dao->listarCategorias();
-$produtos = $dao->listar('', '', true); // Só traz os ativos
+
+// Busca os produtos no banco passando o 3º parâmetro como TRUE ($soAtivos = true),
+// garantindo que itens pausados/esgotados no admin não apareçam para o cliente
+$produtos = $dao->listar('', '', true);
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
+    <!-- Garante que o layout se adapte perfeitamente a celulares e computadores -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Recanto do Guerreiro | Cardápio Digital</title>
-    <link rel="stylesheet" href="./src/style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="icon" type="image/png" href="./src/logo.png">
+    <title>Recanto do Guerreiro — Cardápio Digital</title>
+    
+    <!-- Ícone da aba do navegador e folha de estilos principal -->
+    <link rel="icon" type="image/png" href="src/logo.png">
+    <link rel="stylesheet" href="src/style.css">
 </head>
 <body>
 
-    <header class="hero">
+    <header class="topo">
         <div class="container">
-            <div class="logo-wrapper">
-                <img src="./src/logo.png" alt="Recanto do Guerreiro" class="logo">
-            </div>
-            <h1>🔥 RECANTO DO GUERREIRO</h1>
-            <p class="subtitulo">Espetos na Brasa • Jantinha • Bebidas</p>
-            <span class="horario">🕒 Segunda a Sexta • 18h às 23h</span>
+            <img src="src/logo.png" alt="Logo Recanto do Guerreiro" class="logo">
+            <h1>Recanto do Guerreiro</h1>
+            <p>Espetinhos na brasa, Jantinha completa e bebidas geladas</p>
+            Link discreto para acesso ao painel administrativo (login.php) 
+            <a href="login.php" class="link-admin">Área Restrita</a>
         </div>
     </header>
 
     <main class="container">
-        <nav class="filtros" id="filtros">
-            <button class="ativo" onclick="filtrar('todos', this)">Todos</button>
+     
+        <nav class="filtros-categorias">
+            <!-- Botão padrão que exibe todos os itens ativos -->
+            <button class="btn-filtro ativo" onclick="filtrarCategoria('todos', this)">
+                Todos
+            </button>
+
+            <!-- Loop PHP que cria um botão para cada categoria vinda do PostgreSQL -->
             <?php foreach ($categorias as $cat): ?>
-                <button onclick="filtrar('<?= $cat['slug'] ?>', this)"><?= $cat['nome'] ?></button>
+                <button class="btn-filtro" onclick="filtrarCategoria('<?= htmlspecialchars($cat['slug']) ?>', this)">
+                    <?= htmlspecialchars($cat['nome']) ?>
+                </button>
             <?php endforeach; ?>
         </nav>
 
-        <section id="cardapio"></section>
+        <!-- O script.js lê o JSON enviado pelo PHP e injeta os cards aqui dentro -->
+        <section id="lista-produtos" class="grid-produtos"></section>
 
-        <section class="checkout" id="secao-pedido">
-            <div class="bloco-pedido">
-                <h2>🛒 Seu Pedido</h2>
-                <div id="itensCarrinho"><p class="vazio">Seu carrinho está vazio. Escolha itens acima!</p></div>
-                <div class="resumo-total">
-                    <span>Total</span>
-                    <strong id="total">R$ 0,00</strong>
-                </div>
+
+        <section class="carrinho-box">
+            <h2>🛒 Seu Pedido</h2>
+            
+            <!-- Lista onde os itens adicionados pelo cliente são exibidos -->
+            <div id="itens-carrinho"></div>
+            
+            <!-- Exibe o valor total somado em tempo real -->
+            <div class="total-carrinho">
+                Total: <strong id="valor-total">R$ 0,00</strong>
             </div>
 
-            <div class="bloco-dados">
-                <h2>📋 Dados para Entrega</h2>
-                <div class="grupo-radio">
-                    <label><input type="radio" name="tipoEntrega" value="Entrega" checked onchange="alternarEntrega()"><span>Entrega</span></label>
-                    <label><input type="radio" name="tipoEntrega" value="Retirada" onchange="alternarEntrega()"><span>Retirar no Local</span></label>
-                </div>
-                <input type="text" id="nome" placeholder="Seu nome *">
-                <input type="tel" id="telefone" placeholder="WhatsApp (00) 00000-0000 *" maxlength="15">
-                <input type="text" id="endereco" placeholder="Endereço completo *">
-                <select id="pagamento" onchange="alternarTroco()">
-                    <option value="Pix">Pagamento: Pix</option>
-                    <option value="Cartão">Pagamento: Cartão</option>
-                    <option value="Dinheiro">Pagamento: Dinheiro</option>
+            <!-- Dados do cliente para montar a mensagem formatada do WhatsApp -->
+            <div class="dados-entrega">
+                <input type="text" id="nomeCliente" placeholder="Seu nome" required>
+                
+                <select id="tipoEntrega" onchange="alternarEndereco()">
+                    <option value="Entrega">Entrega (Delivery)</option>
+                    <option value="Retirada">Retirar no Local</option>
                 </select>
-                <input type="text" id="troco" placeholder="Troco para quanto?" style="display: none;">
-                <textarea id="obs" rows="2" placeholder="Observações..."></textarea>
-                <button class="whatsapp" onclick="enviarWhatsApp()">Enviar Pedido no WhatsApp</button>
-            </div>
-        </section>
 
-        <footer style="text-align:center; margin-top:40px; font-size:0.85rem; color:#666;">
-            <a href="login.php" style="color:#888; text-decoration:none;">🔒 Área Administrativa</a>
-        </footer>
+                <input type="text" id="enderecoCliente" placeholder="Endereço completo (Rua, número, bairro)">
+                
+                <select id="formaPagamento">
+                    <option value="Pix">Pix</option>
+                    <option value="Cartão">Cartão (Crédito/Débito)</option>
+                    <option value="Dinheiro">Dinheiro</option>
+                </select>
+            </div>
+
+            <!-- Dispara a função no script.js que valida os campos e abre o WhatsApp -->
+            <button class="btn-whatsapp" onclick="enviarPedidoWhatsApp()">
+                Enviar Pedido no WhatsApp
+            </button>
+        </section>
     </main>
 
-    <!-- Modal Jantinha -->
-    <div class="modal-overlay" id="modalJantinha" style="display: none;">
-        <div class="modal-box">
-            <div class="modal-header">
-                <h3>🔥 Escolha o Espeto da Jantinha</h3>
-                <button class="btn-fechar" onclick="fecharModalJantinha()">&times;</button>
-            </div>
-            <p class="modal-desc">Acompanha <strong>1 espeto de R$ 10,00 incluso</strong> (acima disso soma a diferença).</p>
+    <div id="modalJantinha" class="modal" style="display: none;">
+        <div class="modal-conteudo">
+            <span class="fechar-modal" onclick="fecharModalJantinha()">&times;</span>
+            <h3>🔥 Escolha o Espeto da Jantinha</h3>
+            <p>Acompanha 1 espeto de até R$ 10,00 incluso (acima disso soma a diferença).</p>
+            
+            // O script.js filtra os produtos da categoria 'espetos' e lista aqui 
             <div id="opcoesEspetosJantinha" class="lista-espetos-modal"></div>
-            <div class="modal-footer">
-                <div class="modal-preco">
-                    <span>Valor da Jantinha:</span>
-                    <strong id="precoFinalJantinha">R$ 22,00</strong>
-                </div>
-                <button class="btn-confirmar-jantinha" onclick="confirmarJantinha()">Adicionar ao Pedido</button>
+            
+            <div class="rodape-modal">
+                <span>Valor da Jantinha: <strong id="precoModalJantinha">R$ 22,00</strong></span>
+                <button onclick="confirmarJantinha()">Adicionar ao Pedido</button>
             </div>
         </div>
     </div>
 
-    <a href="#secao-pedido" class="barra-flutuante" id="barraFlutuante" style="display: none;">
-        <span id="qtdFlutuante">0 itens</span>
-        <strong>Ver Pedido • <span id="totalFlutuante">R$ 0,00</span></strong>
-    </a>
 
-    <!-- Passa os produtos vindos do PostgreSQL direto para o JS -->
     <script>
-        const produtos = <?= json_encode(array_map(function($p) {
-            return [
-                'id' => (int)$p['id'],
-                'nome' => $p['nome'],
-                'preco' => (float)$p['preco'],
-                'categoria' => $p['categoria_slug'],
-                'descricao' => $p['descricao'],
-                'imagem' => $p['imagem']
-            ];
-        }, $produtos), JSON_UNESCAPED_UNICODE | JSON_HEX_APOS) ?: '[]'; ?>;
+        // Converte o array PHP $produtos em um array de objetos JSON na memória do navegador
+        // JSON_UNESCAPED_UNICODE preserva acentos (ex: "Picanha", "Açaí", "Coração")
+        const produtos = <?= json_encode($produtos, JSON_UNESCAPED_UNICODE); ?>;
     </script>
-    <script src="./src/script.js"></script>
+
+    // Carrega o arquivo JavaScript que manipula a variável 'produtos' acima 
+    <script src="src/script.js"></script>
 </body>
 </html>

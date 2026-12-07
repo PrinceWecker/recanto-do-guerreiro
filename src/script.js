@@ -2,8 +2,6 @@ const whatsapp = "5564981678001";
 const VALOR_BASE_JANTINHA = 22;
 const VALOR_ESPETO_INCLUSO = 10;
 
-// Estrutura já com IDs pensando na futura tabela "produtos" do PostgreSQL
-
 let carrinho = [];
 let espetoSelecionadoJantinha = null;
 
