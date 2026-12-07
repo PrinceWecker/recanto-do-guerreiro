@@ -10,7 +10,7 @@
  */
 
 // Carrega o arquivo de conexão uma única vez para ter acesso à função conectar().
-require_once _DIR_ . '/../conexao.php';
+require_once __DIR__ . '/../conexao.php';
 
 // Declara a classe que fará o acesso aos dados dos produtos.
 class ProdutoDAO {
